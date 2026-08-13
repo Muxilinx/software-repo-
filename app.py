@@ -339,6 +339,20 @@ def delete_package(pkg_id):
     save_data(data)
     return jsonify({'ok': True})
 
+# ── 全局错误处理：所有异常返回 JSON 而非 HTML ──────────────────
+
+@app.errorhandler(500)
+def handle_500(e):
+    return jsonify({'error': '服务器内部错误', 'message': str(e)}), 500
+
+@app.errorhandler(404)
+def handle_404(e):
+    return jsonify({'error': '接口不存在'}), 404
+
+@app.errorhandler(405)
+def handle_405(e):
+    return jsonify({'error': '请求方法不允许'}), 405
+
 # ── 启动 ────────────────────────────────────────────────
 
 if __name__ == '__main__':

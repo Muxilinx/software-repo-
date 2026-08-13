@@ -349,7 +349,14 @@ function api(url, opts = {}) {
     headers['Content-Type'] = 'application/json';
   }
   return fetch(url, { ...opts, headers: { ...headers, ...(opts.headers || {}) } })
-    .then(r => r.json().then(j => ({ status: r.status, body: j })));
+    .then(r => {
+      // 非 JSON 响应（如服务器错误页）直接返回 raw text
+      const contentType = r.headers.get('content-type') || '';
+      return contentType.includes('json')
+        ? r.json().then(j => ({ status: r.status, body: j }))
+        : r.text().then(t => ({ status: r.status, body: { _raw: t } }));
+    })
+    .catch(err => ({ status: 0, body: { _error: err.message } }));
 }
 function toast(msg, type = '') {
   const t = document.getElementById('toast');
@@ -391,9 +398,17 @@ async function submitAuth() {
       hideModal('loginModal');
       refreshUI();
       toast(authMode === 'login' ? '登录成功！' : '注册成功！', 'success');
+    } else if (status === 0) {
+      errEl.textContent = '无法连接到服务器，请检查网络或后端是否启动';
+      errEl.style.display = 'block';
+    } else if (body._raw) {
+      errEl.textContent = '服务器返回非JSON响应（状态码 ' + status + '），请按F12查看控制台详情';
+      errEl.style.display = 'block';
+      console.error('[auth error] status:', status, 'body:', body._raw);
     } else {
       errEl.textContent = body.error || '操作失败';
       errEl.style.display = 'block';
+      console.error('[auth error] status:', status, 'body:', JSON.stringify(body));
     }
   } catch (e) {
     errEl.textContent = '请求失败：' + e.message;
