@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>内部软件库</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+      background: #f5f7fb;
+      padding: 30px 20px;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 30px 25px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    h1 {
+      font-size: 26px;
+      color: #1e293b;
+      border-left: 5px solid #3b82f6;
+      padding-left: 15px;
+    }
+    .sub-info {
+      color: #64748b;
+      font-size: 14px;
+      margin-bottom: 25px;
+      border-bottom: 1px solid #e9edf4;
+      padding-bottom: 15px;
+    }
+    .sub-info strong { color: #1e293b; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 25px 20px; }
+    .software-item { text-align: center; transition: transform 0.15s; }
+    .software-item:hover { transform: translateY(-5px); }
+    .software-item a.download-link { display: block; text-decoration: none; }
+    .software-item .icon-wrapper {
+      width: 100%; aspect-ratio: 1 / 1; max-height: 160px;
+      background: #f8fafc; border-radius: 16px;
+      border: 2px solid #eef2f6;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      overflow: hidden;
+    }
+    .software-item a.download-link:hover .icon-wrapper {
+      border-color: #3b82f6;
+      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.15);
+    }
+    .software-item .icon-wrapper img { width: 100%; height: 100%; object-fit: contain; padding: 12px; }
+    .software-item .icon-wrapper .placeholder {
+      font-size: 42px; font-weight: 600; color: #64748b;
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 14px;
+    }
+    .software-item .name { margin-top: 10px; font-size: 15px; font-weight: 500; color: #1e293b; }
+    .software-item .category-tag {
+      margin-top: 4px; font-size: 12px; color: #94a3b8;
+    }
+
+    /* 响应式 */
+    @media (max-width: 900px) { .grid { grid-template-columns: repeat(3, 1fr); gap: 20px; } }
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: repeat(2, 1fr); gap: 15px; }
+      .container { padding: 15px; }
+      .software-item .icon-wrapper { max-height: 120px; }
+      .software-item .icon-wrapper .placeholder { font-size: 36px; }
+    }
+
+    /* ── 按钮 ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 18px; border: none; border-radius: 8px;
+      font-size: 14px; font-weight: 500; cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-success { background: #10b981; color: #fff; }
+    .btn-success:hover { background: #059669; }
+    .btn-danger  { background: #ef4444; color: #fff; }
+    .btn-danger:hover  { background: #dc2626; }
+    .btn-ghost   { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .btn-ghost:hover   { background: #e2e8f0; }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+    /* ── 分类筛选按钮 ── */
+    .filter-bar {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 6px 16px; border-radius: 20px;
+      border: 1px solid #e2e8f0; background: #f8fafc;
+      font-size: 13px; color: #475569; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-btn:hover { border-color: #3b82f6; color: #3b82f6; }
+    .filter-btn.active {
+      background: #3b82f6; color: #fff; border-color: #3b82f6;
+    }
+    .filter-count {
+      font-size: 12px; color: #94a3b8; margin-left: 2px;
+    }
+
+    /* ── 顶部操作栏 ── */
+    .toolbar {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 25px; flex-wrap: wrap;
+    }
+    .toolbar input#searchInput {
+      flex: 1; max-width: 320px; padding: 10px 16px;
+      border: 2px solid #e2e8f0; border-radius: 30px;
+      font-size: 15px; outline: none; transition: border-color 0.2s; background: #f8fafc;
+    }
+    .toolbar input#searchInput:focus { border-color: #3b82f6; background: #fff; }
+
+    /* ── 模态框 ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4); z-index: 1000;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: #fff; border-radius: 16px; padding: 30px;
+      width: 90%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      animation: modalIn 0.2s ease;
+    }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+    .modal h2 { font-size: 20px; color: #1e293b; margin-bottom: 20px; }
+    .modal .form-group { margin-bottom: 16px; }
+    .modal label { display: block; font-size: 13px; color: #64748b; margin-bottom: 5px; }
+    .modal input, .modal select, .modal textarea {
+      width: 100%; padding: 10px 14px;
+      border: 2px solid #e2e8f0; border-radius: 10px;
+      font-size: 14px; outline: none; transition: border-color 0.2s;
+    }
+    .modal input:focus, .modal select:focus, .modal textarea:focus { border-color: #3b82f6; }
+    .modal .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    .modal .error-msg { color: #ef4444; font-size: 13px; margin-bottom: 10px; display: none; }
+
+    /* ── 上传区域 ── */
+    .upload-zone {
+      border: 2px dashed #cbd5e1; border-radius: 12px;
+      padding: 30px; text-align: center; cursor: pointer;
+      transition: border-color 0.2s, background 0.2s; color: #94a3b8;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: #3b82f6; background: #f0f7ff; color: #3b82f6;
+    }
+    .upload-zone .upload-icon { font-size: 36px; margin-bottom: 8px; }
+    .upload-zone .file-name { font-size: 13px; color: #64748b; margin-top: 6px; }
+
+    /* ── 图标预览 ── */
+    .icon-preview {
+      width: 64px; height: 64px; border-radius: 12px;
+      border: 2px solid #e2e8f0; display: flex;
+      align-items: center; justify-content: center;
+      overflow: hidden; margin-bottom: 10px;
+      background: #f8fafc; font-size: 28px; color: #94a3b8;
+    }
+    .icon-preview img { width: 100%; height: 100%; object-fit: contain; }
+
+    /* ── 管理面板 ── */
+    .admin-panel {
+      display: none; margin-top: 20px;
+      border-top: 1px solid #e9edf4; padding-top: 20px;
+    }
+    .admin-panel.visible { display: block; }
+    .admin-panel h3 { font-size: 16px; color: #1e293b; margin-bottom: 15px; }
+    .pkg-list { list-style: none; }
+    .pkg-list li {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      background: #f8fafc; margin-bottom: 8px;
+    }
+    .pkg-list li .pkg-info { flex: 1; }
+    .pkg-list li .pkg-name { font-size: 14px; font-weight: 500; color: #1e293b; }
+    .pkg-list li .pkg-meta { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+    .cat-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+    .cat-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; background: #eef2f6; border-radius: 20px;
+      font-size: 13px; color: #475569;
+    }
+    .cat-tag button {
+      background: none; border: none; cursor: pointer;
+      color: #94a3b8; font-size: 16px; line-height: 1; padding: 0 2px;
+    }
+    .cat-tag button:hover { color: #ef4444; }
+    .add-cat-row { display: flex; gap: 8px; margin-top: 10px; }
+    .add-cat-row input {
+      flex: 1; padding: 8px 12px; border: 2px solid #e2e8f0;
+      border-radius: 8px; font-size: 13px; outline: none;
+    }
+    .add-cat-row input:focus { border-color: #3b82f6; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #fff; padding: 12px 24px;
+      border-radius: 10px; font-size: 14px; z-index: 2000;
+      opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+    .toast.success { background: #10b981; }
+    .toast.error   { background: #ef4444; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>📦 官方软件库</h1>
+    <div id="userArea" style="display:flex;align-items:center;gap:10px;">
+      <button class="btn btn-ghost" id="loginBtn" onclick="showModal('loginModal')">🔐 登录</button>
+    </div>
+  </div>
+
+  <div class="sub-info">
+    共 <strong id="totalCount">0</strong> 个软件 · 点击图标即可下载
+  </div>
+
+  <div class="filter-bar" id="filterBar"></div>
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="🔍 输入软件名称快速筛选...">
+    <button class="btn btn-primary" id="uploadBtn" style="display:none;" onclick="showModal('uploadModal')">
+      ➕ 上传软件
+    </button>
+    <button class="btn btn-ghost" id="logoutBtn" style="display:none;" onclick="doLogout()">🚪 退出</button>
+  </div>
+
+  <div class="grid" id="softwareGrid"></div>
+
+  <!-- 管理面板 -->
+  <div class="admin-panel" id="adminPanel">
+    <h3>📂 分类管理</h3>
+    <div class="cat-list" id="catList"></div>
+    <div class="add-cat-row">
+      <input type="text" id="newCatInput" placeholder="输入新分类名称...">
+      <button class="btn btn-success btn-sm" onclick="addCategory()">添加</button>
+    </div>
+    <h3 style="margin-top:25px;">📋 已上传软件</h3>
+    <ul class="pkg-list" id="pkgList"></ul>
+  </div>
+</div>
+
+<!-- 登录模态框 -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <h2 id="authModalTitle">登录</h2>
+    <div class="error-msg" id="authError"></div>
+    <div class="form-group">
+      <label>用户名</label>
+      <input type="text" id="authUsername" placeholder="请输入用户名">
+    </div>
+    <div class="form-group">
+      <label>密码</label>
+      <input type="password" id="authPassword" placeholder="请输入密码">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="hideModal('loginModal')">取消</button>
+      <button class="btn btn-primary" id="authSubmitBtn" onclick="submitAuth()">登录</button>
+    </div>
+    <p style="text-align:center;margin-top:14px;font-size:13px;color:#94a3b8;">
+      <span id="authSwitchText">还没有账号？</span>
+      <a href="#" id="authSwitchLink" onclick="toggleAuthMode(event)" style="color:#3b82f6;">去注册</a>
+    </p>
+  </div>
+</div>
+
+<!-- 上传模态框 -->
+<div class="modal-overlay" id="uploadModal">
+  <div class="modal" style="max-width:520px;">
+    <h2>上传软件</h2>
+    <div class="error-msg" id="uploadError"></div>
+    <div class="form-group">
+      <label>软件名称 *</label>
+      <input type="text" id="upName" placeholder="例如：VSCode">
+      <div id="nameHint" style="font-size:11px;color:#94a3b8;margin-top:4px;display:none;">已自动提取</div>
+    </div>
+    <div class="form-group">
+      <label>版本</label>
+      <input type="text" id="upVersion" placeholder="例如：1.85.0">
+    </div>
+    <div class="form-group">
+      <label>分类</label>
+      <select id="upCategory"><option value="">— 无分类 —</option></select>
+    </div>
+    <div class="form-group">
+      <label>描述</label>
+      <textarea id="upDesc" rows="2" placeholder="简短描述..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>安装包 *</label>
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('upFile').click()">
+        <div class="upload-icon">📁</div>
+        <div id="uploadHint">点击或拖拽上传 .exe / .msi / .zip 等</div>
+        <div class="file-name" id="fileName"></div>
+      </div>
+      <input type="file" id="upFile" accept=".exe,.msi,.dmg,.zip,.rar,.7z,.apk,.app,.deb,.rpm" style="display:none" onchange="showFileName(this)">
+    </div>
+    <div class="form-group">
+      <label>图标（可选）</label>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="icon-preview" id="iconPreview">📦</div>
+        <input type="file" id="upIcon" accept="image/*" style="flex:1;" onchange="previewIcon(this)">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="hideModal('uploadModal')">取消</button>
+      <button class="btn btn-success" id="uploadSubmitBtn" onclick="submitUpload()">上传</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── 状态 ──
+let softwareList = [];
+let categories = [];
+let currentUser = null;
+let authToken = localStorage.getItem('authToken');
+let authMode = 'login'; // 'login' | 'register'
+let uploadedIconData = '';
+let activeCategoryId = ''; // 当前选中的分类，'' 表示全部
+
+const API = ''; // 同源，不需要域名
+
+// ── 工具函数 ──
+function getToken() { return authToken || ''; }
+function headers() {
+  const h = { 'Content-Type': 'application/json' };
+  if (getToken()) h['Authorization'] = 'Bearer ' + getToken();
+  return h;
+}
+function api(url, opts = {}) {
+  // 只对 FormData 请求去掉 Content-Type，让浏览器自动设置 multipart boundary
+  const headers = {};
+  if (getToken()) headers['Authorization'] = 'Bearer ' + getToken();
+  if (!(opts.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+  return fetch(url, { ...opts, headers: { ...headers, ...(opts.headers || {}) } })
+    .then(r => r.json().then(j => ({ status: r.status, body: j })));
+}
+function toast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', 2500);
+}
+function showModal(id) { document.getElementById(id).classList.add('active'); }
+function hideModal(id) { document.getElementById(id).classList.remove('active'); }
+
+// ── 认证 ──
+function toggleAuthMode(e) {
+  e.preventDefault();
+  authMode = authMode === 'login' ? 'register' : 'login';
+  document.getElementById('authModalTitle').textContent = authMode === 'login' ? '登录' : '注册';
+  document.getElementById('authSubmitBtn').textContent = authMode === 'login' ? '登录' : '注册';
+  document.getElementById('authSwitchText').textContent = authMode === 'login' ? '还没有账号？' : '已有账号？';
+  document.getElementById('authSwitchLink').textContent = authMode === 'login' ? '去注册' : '去登录';
+  document.getElementById('authError').style.display = 'none';
+}
+
+async function submitAuth() {
+  const username = document.getElementById('authUsername').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const errEl = document.getElementById('authError');
+  console.log('[submitAuth] mode:', authMode, 'username:', username);
+
+  if (!username || !password) { errEl.textContent = '请填写完整'; errEl.style.display = 'block'; return; }
+
+  const url = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+  try {
+    const { status, body } = await api(url, { method: 'POST', body: JSON.stringify({ username, password }) });
+    console.log('[submitAuth] response:', status, body);
+
+    if (status === 200) {
+      authToken = body.token;
+      localStorage.setItem('authToken', authToken);
+      currentUser = body.user;
+      hideModal('loginModal');
+      refreshUI();
+      toast(authMode === 'login' ? '登录成功！' : '注册成功！', 'success');
+    } else {
+      errEl.textContent = body.error || '操作失败';
+      errEl.style.display = 'block';
+    }
+  } catch (e) {
+    errEl.textContent = '请求失败：' + e.message;
+    errEl.style.display = 'block';
+    console.error('[submitAuth error]', e);
+  }
+}
+
+async function doLogout() {
+  await api('/api/auth/logout', { method: 'POST' });
+  authToken = '';
+  currentUser = null;
+  localStorage.removeItem('authToken');
+  refreshUI();
+  toast('已退出登录');
+}
+
+// ── 软件列表渲染 ──
+function createCard(item) {
+  let iconHtml = '';
+  if (item.icon && item.icon.trim()) {
+    const id = 'ic_' + item.id;
+    iconHtml = `<span id="${id}"><img src="${item.icon}" alt="${item.name}" style="width:100%;height:100%;object-fit:contain;padding:12px;" onerror="document.getElementById('${id}').innerHTML='<div class=\"placeholder\">${item.name.charAt(0).toUpperCase()}</div>'"></span>`;
+  } else {
+    const firstChar = item.name.charAt(0).toUpperCase();
+    iconHtml = `<div class="placeholder">${firstChar}</div>`;
+  }
+  return `
+    <div class="software-item">
+      <a class="download-link" href="${item.exePath}" download>
+        <div class="icon-wrapper">${iconHtml}</div>
+      </a>
+      <div class="name">${item.name}</div>
+      ${item.categoryName ? `<div class="category-tag">${item.categoryName}</div>` : ''}
+    </div>`;
+}
+
+function renderSoftwareList(list) {
+  document.getElementById('totalCount').textContent = list.length;
+  // 同时按当前分类筛选
+  const filtered = activeCategoryId
+    ? list.filter(i => i.categoryId === activeCategoryId)
+    : list;
+  renderSoftwareListInternal(filtered);
+}
+function renderSoftwareListInternal(list) {
+  document.getElementById('softwareGrid').innerHTML = list.map(createCard).join('');
+}
+
+// ── 搜索（与分类联动）──
+document.getElementById('searchInput').addEventListener('input', function() {
+  const kw = this.value.trim().toLowerCase();
+  let list = activeCategoryId
+    ? softwareList.filter(i => i.categoryId === activeCategoryId)
+    : softwareList;
+  if (kw) list = list.filter(i => i.name.toLowerCase().includes(kw));
+  renderSoftwareListInternal(list);
+});
+
+// ── 分类筛选 ──
+function filterCategory(catId) {
+  activeCategoryId = activeCategoryId === catId ? '' : catId;
+  renderFilterBar();
+  const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+  let list = activeCategoryId
+    ? softwareList.filter(i => i.categoryId === activeCategoryId)
+    : softwareList;
+  if (kw) list = list.filter(i => i.name.toLowerCase().includes(kw));
+  renderSoftwareListInternal(list);
+}
+
+// ── 上传相关 ──
+function showFileName(input) {
+  const file = input.files[0];
+  document.getElementById('fileName').textContent = file ? file.name : '';
+  if (file) autoFillName(file.name);
+}
+
+// 从文件名自动提取软件名称和版本
+function autoFillName(filename) {
+  const withoutExt = filename.replace(/\.(exe|msi|dmg|zip|rar|7z|apk|deb|rpm|app)$/i, '').trim();
+  const lower = withoutExt.toLowerCase();
+
+  // 先尝试分离版本号：名称-版本号 或 名称_版本号 或 名称v版本号
+  let name = withoutExt;
+  let version = '';
+
+  const verMatch = withoutExt.match(/^(.+?)[._\-](\d+\.\d+(\.\d+)?(?:\.\d+)?)$/i);
+  if (verMatch) {
+    name = verMatch[1].trim();
+    version = verMatch[2];
+  } else {
+    // 尝试 v/ver 前缀
+    const vMatch = withoutExt.match(/^(.+?)[ _\-]*(v|ver)[ _\-]*(\d+\.\d+(\.\d+)?)$/i);
+    if (vMatch) {
+      name = vMatch[1].trim();
+      version = vMatch[3];
+    }
+  }
+
+  // 移除常见后缀词
+  const removeSuffixes = ['setup', 'installer', 'portable', 'free', 'full', 'official'];
+  for (const s of removeSuffixes) {
+    const re = new RegExp('\\b' + s + '\\b', 'gi');
+    name = name.replace(re, '').trim();
+  }
+  name = name.replace(/^[ _\-]+|[ _\-]+$/g, '').trim();
+
+  const nameInput = document.getElementById('upName');
+  const hint = document.getElementById('nameHint');
+  const verInput = document.getElementById('upVersion');
+
+  if (name && name !== nameInput.value) {
+    nameInput.value = name;
+    hint.style.display = 'block';
+    setTimeout(() => hint.style.display = 'none', 3000);
+  }
+  if (version) {
+    verInput.value = version;
+  }
+}
+function previewIcon(input) {
+  const file = input.files[0];
+  const preview = document.getElementById('iconPreview');
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      uploadedIconData = e.target.result;
+      preview.innerHTML = `<img src="${uploadedIconData}">`;
+    };
+    reader.readAsDataURL(file);
+  } else {
+    uploadedIconData = '';
+    preview.innerHTML = '📦';
+  }
+}
+
+// 拖拽上传
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => {
+  e.preventDefault();
+  zone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    document.getElementById('upFile').files = e.dataTransfer.files;
+    document.getElementById('fileName').textContent = file.name;
+    autoFillName(file.name);
+  }
+});
+
+async function submitUpload() {
+  const name = document.getElementById('upName').value.trim();
+  const file = document.getElementById('upFile').files[0];
+  const errEl = document.getElementById('uploadError');
+
+  if (!name) { errEl.textContent = '请填写软件名称'; errEl.style.display = 'block'; return; }
+  if (!file) { errEl.textContent = '请选择安装包文件'; errEl.style.display = 'block'; return; }
+
+  errEl.style.display = 'none';
+  const btn = document.getElementById('uploadSubmitBtn');
+  btn.disabled = true; btn.textContent = '上传中...';
+
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('name', name);
+  fd.append('version', document.getElementById('upVersion').value.trim());
+  fd.append('categoryId', document.getElementById('upCategory').value);
+  fd.append('description', document.getElementById('upDesc').value.trim());
+  if (uploadedIconData) fd.append('icon', uploadedIconData);
+
+  const { status, body } = await api('/api/packages', { method: 'POST', body: fd });
+
+  btn.disabled = false; btn.textContent = '上传';
+  if (status === 201) {
+    hideModal('uploadModal');
+    const msg = body.duplicate ? '文件已存在，已关联添加（未重复存储）' : '上传成功！';
+    toast(msg, 'success');
+    loadAll();
+  } else {
+    errEl.textContent = body.error || '上传失败';
+    errEl.style.display = 'block';
+  }
+}
+
+// ── 分类管理 ──
+async function addCategory() {
+  const name = document.getElementById('newCatInput').value.trim();
+  if (!name) return;
+  const { status, body } = await api('/api/categories', {
+    method: 'POST', body: JSON.stringify({ name })
+  });
+  if (status === 201) {
+    document.getElementById('newCatInput').value = '';
+    loadAll();
+    toast('分类已添加', 'success');
+  } else {
+    toast(body.error || '添加失败', 'error');
+  }
+}
+
+async function deleteCategory(catId) {
+  if (!confirm('确定删除该分类？分类下的软件也会被一并删除。')) return;
+  const { status } = await api('/api/categories/' + catId, { method: 'DELETE' });
+  if (status === 200) { loadAll(); toast('分类已删除', 'success'); }
+}
+
+// ── 软件管理（管理员） ──
+async function deletePackage(pkgId) {
+  if (!confirm('确定删除该软件？')) return;
+  const { status } = await api('/api/packages/' + pkgId, { method: 'DELETE' });
+  if (status === 200) { loadAll(); toast('已删除', 'success'); }
+}
+
+function renderAdminPanel() {
+  const panel = document.getElementById('adminPanel');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  if (currentUser) {
+    panel.classList.add('visible');
+    uploadBtn.style.display = 'inline-flex';
+    logoutBtn.style.display = 'inline-flex';
+  } else {
+    panel.classList.remove('visible');
+    uploadBtn.style.display = 'none';
+    logoutBtn.style.display = 'none';
+  }
+}
+
+function renderCatList() {
+  const el = document.getElementById('catList');
+  el.innerHTML = categories.map(c =>
+    `<span class="cat-tag">${c.name}<button onclick="deleteCategory('${c.id}')" title="删除">×</button></span>`
+  ).join('') + '<span class="cat-tag" style="color:#cbd5e1;">（点击×删除）</span>';
+
+  const sel = document.getElementById('upCategory');
+  sel.innerHTML = '<option value="">— 无分类 —</option>' +
+    categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+  renderFilterBar();
+}
+
+function renderFilterBar() {
+  const bar = document.getElementById('filterBar');
+  // 统计各分类数量
+  const counts = { '': softwareList.length };
+  categories.forEach(c => {
+    counts[c.id] = softwareList.filter(p => p.categoryId === c.id).length;
+  });
+  bar.innerHTML = `
+    <span class="filter-btn ${activeCategoryId === '' ? 'active' : ''}"
+          onclick="filterCategory('')">全部 <span class="filter-count">${counts[''] || 0}</span></span>
+    ${categories.map(c => `
+    <span class="filter-btn ${activeCategoryId === c.id ? 'active' : ''}"
+          onclick="filterCategory('${c.id}')">${c.name} <span class="filter-count">${counts[c.id] || 0}</span></span>`).join('')}`;
+}
+
+function renderPkgList() {
+  const el = document.getElementById('pkgList');
+  el.innerHTML = softwareList.map(p => `
+    <li>
+      <div class="pkg-info">
+        <div class="pkg-name">${p.name}</div>
+        <div class="pkg-meta">${p.version ? 'v' + p.version : ''} ${p.categoryName ? '· ' + p.categoryName : ''}</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="deletePackage('${p.id}')">删除</button>
+    </li>`).join('');
+}
+
+// ── 数据加载 ──
+async function loadAll() {
+  const [pkRes, catRes] = await Promise.all([
+    api('/api/packages'),
+    api('/api/categories')
+  ]);
+  // 去重：相同 exePath 只保留最新的一条
+  softwareList = pkRes.body || [];
+  const seen = new Set();
+  softwareList = softwareList.filter(pkg => {
+    const key = pkg.exePath || pkg.fileHash || pkg.id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  categories = catRes.body || [];
+  renderSoftwareList(softwareList);
+  renderCatList();
+  renderPkgList();
+}
+
+// ── 初始化 ──
+async function refreshUI() {
+  renderAdminPanel();
+  document.getElementById('userArea').innerHTML = currentUser
+    ? `<span style="font-size:14px;color:#475569;">👤 ${currentUser.username}</span>
+       <button class="btn btn-ghost btn-sm" onclick="doLogout()">退出</button>`
+    : `<button class="btn btn-ghost" onclick="showModal('loginModal')">🔐 登录</button>`;
+}
+
+(async () => {
+  // 恢复登录状态
+  if (authToken) {
+    const { status, body } = await api('/api/auth/me');
+    if (status === 200) currentUser = body.user;
+    else { authToken = ''; localStorage.removeItem('authToken'); }
+  }
+  await loadAll();
+  refreshUI();
+})();
+</script>
+</body>
+</html>
